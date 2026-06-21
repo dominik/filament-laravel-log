@@ -6,6 +6,7 @@ use BackedEnum;
 use Filament\Forms;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
@@ -22,24 +23,57 @@ class ViewLog extends Page
 
     protected string $view = 'filament-laravel-log::view-log';
 
+    public ?string $logDate = null;
     public ?string $logFile = null;
 
+    public function mount(): void
+    {
+        $this->form->fill([
+            'logDate' => now()->toDateString(),
+        ]);
+    }
     public function form(Schema $schema): Schema
     {
         return $schema
             ->schema([
-                Forms\Components\Select::make('logFile')
-                    ->hiddenLabel()
-                    ->placeholder(fn (): string => __('log::filament-laravel-log.page.form.placeholder'))
-                    ->live()
-                    ->options(
-                        fn () => $this->getFileNames($this->getFinder())->take(config('filament-laravel-log.limit'))
-                    )
-                    ->searchable()
-                    ->getSearchResultsUsing(
-                        fn (string $query) => $this->getFileNames($this->getFinder()->name("*{$query}*"))
-                    )
-                    ->afterStateUpdated(fn () => $this->refresh()),
+                Grid::make(4)
+                    ->schema([
+                        Forms\Components\DatePicker::make('logDate')
+                            ->hiddenLabel()
+                            ->placeholder('Select a date')
+                            ->live()
+                            ->afterStateUpdated(fn() => $this->refresh())
+                            ->columnSpan(1),
+                        Forms\Components\Select::make('logFile')
+                            ->hiddenLabel()
+                            ->placeholder(fn(): string => __('log::filament-laravel-log.page.form.placeholder'))
+                            ->live()
+                            ->options(function () {
+                                $finder = $this->getFinder();
+                                if ($this->logDate) {
+                                    $finder->name("/.*" . preg_quote($this->logDate, '/') . ".*/i");
+                                }
+                                return $this->getFileNames($finder)->take(config('filament-laravel-log.limit'));
+                            })
+                            ->searchable()
+                            ->getSearchResultsUsing(function (string $query) {
+                                $finder = $this->getFinder();
+                                $quotedQuery = preg_quote($query, '/');
+
+                                if ($this->logDate) {
+                                    $quotedDate = preg_quote($this->logDate, '/');
+                                    $regex = "/^(?=.*{$quotedDate})(?=.*{$quotedQuery}).*$/i";
+                                    $finder->name($regex);
+                                } else {
+                                    $finder->name("/.*{$quotedQuery}.*/i");
+                                }
+
+                                return $this->getFileNames($finder);
+                            })
+                            ->afterStateUpdated(fn() => $this->refresh())
+                            ->columnSpan(3),
+
+                    ]),
             ]);
     }
 
@@ -85,13 +119,26 @@ class ViewLog extends Page
             ->ignoreUnreadableDirs()
             ->files()
             ->in(FilamentLaravelLogPlugin::get()->getLogDirs())
-            ->notName(FilamentLaravelLogPlugin::get()->getExcludedFilesPatterns());
+            ->notName(FilamentLaravelLogPlugin::get()->getExcludedFilesPatterns())
+            ->sortByName();
     }
 
     protected function getFileNames($files): Collection
     {
         return collect($files)->mapWithKeys(function (SplFileInfo $file) {
-            return [$file->getRealPath() => $file->getRealPath()];
+            $absolutePath = $file->getRealPath();
+
+            // Prepare relative path to storage folder
+            $storagePos = strpos($absolutePath, 'storage');
+            if ($storagePos !== false) {
+                $relativePath = substr($absolutePath, $storagePos + 8);
+            } else {
+                $relativePath = $file->getFilename();
+            }
+
+            // Key = Absolute path (for file reading logic)
+            // Value = Clean path starting after storage/ (e.g., "logs/laravel-2026-06-21.log")
+            return [$absolutePath => $relativePath];
         });
     }
 
