@@ -13,6 +13,16 @@ return [
             'placeholder' => 'Logfile auswählen oder suchen...',
         ],
 
+        'search' => [
+            'placeholder' => 'Suchen nach',
+            'all' => 'Alle',
+            'counter' => '$0 von $1',
+            'regex' => 'Regulärer Ausdruck',
+            'case_sensitive' => 'Gross-/Kleinschreibung beachten',
+            'whole_word' => 'Ganze Wörter',
+            'in_selection' => 'Nur im markierten Text',
+        ],
+
         'file_not_found' => [
             'title' => 'Logdatei nicht gefunden',
             'body' => 'Die Datei ":file" existiert nicht. Vielleicht wurde sie bereits gelöscht, da alte Logdateien meist nach einigen Tagen entfernt werden.',
@@ -43,6 +53,10 @@ return [
 
         'refresh' => [
             'label' => 'Neu laden',
+        ],
+
+        'search' => [
+            'label' => 'Suchen',
         ],
     ],
 ];

@@ -13,6 +13,7 @@
 - Light/ Dark mode
 - Quickly jump between start and end of the file
 - Refresh log contents
+- Search within a log file (button or Ctrl+F in the editor)
 - Clear log contents
 - Search multiple files in multiple directories
 - Ignored file patterns

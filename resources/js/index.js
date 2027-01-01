@@ -1,10 +1,12 @@
 import ace from 'ace-builds'
 import 'ace-builds/src-noconflict/mode-ini'
+import 'ace-builds/src-noconflict/ext-searchbox'
 
 export default ({
     maxLines,
     minLines,
     fontSize,
+    messages,
 }) => ({
     /** @type {ace.Ace.Editor} */
     editor: null,
@@ -13,6 +15,9 @@ export default ({
     jumpToEndAfterLoad: false,
 
     init() {
+        // Texts without a translation stay in English (and Ace logs no warning about them)
+        ace.config.setMessages(new Proxy(messages, { get: (texts, text) => texts[text] ?? text }))
+
         this.editor = ace.edit(this.$refs.editor, {
             mode: 'ace/mode/ini',
             readOnly: true,
@@ -39,6 +44,10 @@ export default ({
 
     jumpToEnd() {
         this.editor.gotoLine(this.editor.session.doc.$lines.length)
+    },
+
+    search() {
+        this.editor.execCommand('find')
     },
 
     jumpToStart() {

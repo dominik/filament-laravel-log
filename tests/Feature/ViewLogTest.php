@@ -61,3 +61,19 @@ it('clears a listed file', function () {
 
     expect(file_get_contents($path))->toBe('');
 });
+
+it('translates the search field of the editor', function (string $locale, string $label, string $counter) {
+    app()->setLocale($locale);
+
+    Livewire::test(ViewLog::class)
+        ->assertSee($label)
+        ->assertActionExists('search')
+        ->assertActionDisabled('search');
+
+    expect(app(ViewLog::class)->getSearchMessages())
+        ->toHaveKey('$0 of $1', $counter)
+        ->each->not->toContain('filament-laravel-log');
+})->with([
+    ['en', 'Search', '$0 of $1'],
+    ['de', 'Suchen', '$0 von $1'],
+]);

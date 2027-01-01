@@ -9,6 +9,7 @@ use Saade\FilamentLaravelLog\Pages\Actions\ClearAction;
 use Saade\FilamentLaravelLog\Pages\Actions\JumpToEndAction;
 use Saade\FilamentLaravelLog\Pages\Actions\JumpToStartAction;
 use Saade\FilamentLaravelLog\Pages\Actions\RefreshAction;
+use Saade\FilamentLaravelLog\Pages\Actions\SearchAction;
 
 trait HasActions
 {
@@ -23,6 +24,8 @@ trait HasActions
     protected ?Closure $modifyJumpToEndActionUsing = null;
 
     protected ?Closure $modifyRefreshActionUsing = null;
+
+    protected ?Closure $modifySearchActionUsing = null;
 
     public function clearAction(): Action
     {
@@ -80,6 +83,21 @@ trait HasActions
         return $action;
     }
 
+    public function searchAction(): Action
+    {
+        $action = SearchAction::make();
+
+        if ($this->modifySearchActionUsing) {
+            $action = $this->evaluate($this->modifySearchActionUsing, [
+                'action' => $action,
+            ]) ?? $action;
+        }
+
+        $action->alpineClickHandler('search');
+
+        return $action;
+    }
+
     public function modifyClearAction(?Closure $callback): static
     {
         $this->modifyClearActionUsing = $callback;
@@ -104,6 +122,13 @@ trait HasActions
     public function modifyRefreshAction(?Closure $callback): static
     {
         $this->modifyRefreshActionUsing = $callback;
+
+        return $this;
+    }
+
+    public function modifySearchAction(?Closure $callback): static
+    {
+        $this->modifySearchActionUsing = $callback;
 
         return $this;
     }

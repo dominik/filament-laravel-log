@@ -5,7 +5,8 @@
         x-data="editor({
             maxLines: @js(config('filament-laravel-log.maxLines')),
             minLines: @js(config('filament-laravel-log.minLines')),
-            fontSize: @js(config('filament-laravel-log.fontSize'))
+            fontSize: @js(config('filament-laravel-log.fontSize')),
+            messages: @js($this->getSearchMessages())
         })"
     >
         <div class="flex items-center justify-between gap-6">
@@ -15,6 +16,7 @@
             <div class="flex items-center space-x-2 shrink-0">
                 {{ $this->jumpToStartAction }}
                 {{ $this->refreshAction }}
+                {{ $this->searchAction }}
                 {{ $this->jumpToEndAction }}
                 {{ $this->clearAction }}
             </div>
