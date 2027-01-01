@@ -11,12 +11,15 @@ export default ({
     /** @type {ace.Ace.Editor} */
     editor: null,
 
+    listener: null,
+
     /** A linked file opens at its end, where the newest entries are */
     jumpToEndAfterLoad: false,
 
     init() {
-        // Texts without a translation stay in English (and Ace logs no warning about them)
-        ace.config.setMessages(new Proxy(messages, { get: (texts, text) => texts[text] ?? text }))
+        // Texts without a translation stay in English
+        const { defaultEnglishMessages } = ace.require('ace/lib/default_english_messages')
+        ace.config.setMessages({ ...defaultEnglishMessages, ...messages })
 
         this.editor = ace.edit(this.$refs.editor, {
             mode: 'ace/mode/ini',
@@ -26,14 +29,16 @@ export default ({
             fontSize
         });
 
-        window.addEventListener('logContentUpdated', e => {
-            this.editor.session.setValue(e.detail.content)
+        this.listener = (event) => {
+            this.editor.session.setValue(event.detail.content)
 
             if (this.jumpToEndAfterLoad) {
                 this.jumpToEndAfterLoad = false
                 this.jumpToEnd()
             }
-        })
+        }
+
+        window.addEventListener('logContentUpdated', this.listener)
 
         // The file is already selected when the page was opened with a link to it
         if (this.$wire.logFile) {
@@ -42,8 +47,14 @@ export default ({
         }
     },
 
+    destroy() {
+        window.removeEventListener('logContentUpdated', this.listener)
+
+        this.editor.destroy()
+    },
+
     jumpToEnd() {
-        this.editor.gotoLine(this.editor.session.doc.$lines.length)
+        this.editor.gotoLine(this.editor.session.getLength())
     },
 
     search() {

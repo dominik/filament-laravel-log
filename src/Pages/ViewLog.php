@@ -53,7 +53,7 @@ class ViewLog extends Page
         $this->logDate = null;
         $this->logFile = collect(FilamentLaravelLogPlugin::get()->getLogDirs())
             ->map(fn (string $logDir): string | false => realpath($logDir . DIRECTORY_SEPARATOR . str_replace("\0", '', $file)))
-            ->first(fn (string | false $path): bool => $path !== false && $this->isListedFile($path));
+            ->first(fn (string | false $path): bool => $path !== false && $this->fileResidesInLogDirs($path));
 
         if (! $this->logFile) {
             Notification::make()
@@ -105,7 +105,7 @@ class ViewLog extends Page
                                 return $this->getFileNames($finder);
                             })
                             // The selected file can be missing in the options, because these are filtered and limited
-                            ->getOptionLabelUsing(fn (?string $value): ?string => $this->getFileNames($this->getFinder())->get($value))
+                            ->getOptionLabelUsing(fn (?string $value): ?string => filled($value) ? $this->getFileLabel($value) : null)
                             ->afterStateUpdated(fn () => $this->refresh())
                             ->columnSpan(3),
 
@@ -116,41 +116,68 @@ class ViewLog extends Page
     /**
      * Texts of the search field in the editor.
      *
-     * @return array<string, string> Original text of the editor => translation
+     * @return array<string, string> Key of the text in the editor (Ace) => translation
      */
     public function getSearchMessages(): array
     {
         return [
-            'Search for' => __('log::filament-laravel-log.page.search.placeholder'),
-            'All' => __('log::filament-laravel-log.page.search.all'),
-            '$0 of $1' => __('log::filament-laravel-log.page.search.counter'),
-            'RegExp Search' => __('log::filament-laravel-log.page.search.regex'),
-            'CaseSensitive Search' => __('log::filament-laravel-log.page.search.case_sensitive'),
-            'Whole Word Search' => __('log::filament-laravel-log.page.search.whole_word'),
-            'Search In Selection' => __('log::filament-laravel-log.page.search.in_selection'),
+            'search-box.find.placeholder' => __('log::filament-laravel-log.page.search.placeholder'),
+            'search-box.find-all.text' => __('log::filament-laravel-log.page.search.all'),
+            'search-box.search-counter' => __('log::filament-laravel-log.page.search.counter'),
+            'search-box.toggle-regexp.title' => __('log::filament-laravel-log.page.search.regex'),
+            'search-box.toggle-case.title' => __('log::filament-laravel-log.page.search.case_sensitive'),
+            'search-box.toggle-whole-word.title' => __('log::filament-laravel-log.page.search.whole_word'),
+            'search-box.toggle-in-selection.title' => __('log::filament-laravel-log.page.search.in_selection'),
         ];
     }
 
     public function read(): string
     {
-        if (! $this->logFile || ! $this->isListedFile($this->logFile)) {
+        $logFile = $this->resolveLogFile();
+
+        if ($logFile === null) {
             $this->logFile = null;
 
             return '';
         }
 
-        return File::get($this->logFile);
+        if (! is_readable($logFile)) {
+            $this->notifyFailure('unreadable');
+
+            return '';
+        }
+
+        $content = File::get($logFile);
+
+        if (str_ends_with(strtolower($logFile), '.gz') && function_exists('gzdecode')) {
+            $content = @gzdecode($content) ?: $content;
+        }
+
+        // Livewire sends the content as JSON, which refuses invalid UTF-8.
+        return mb_scrub($content, 'UTF-8');
     }
 
     public function clear(): void
     {
-        if (! $this->logFile || ! $this->isListedFile($this->logFile)) {
+        if (! $this->isClearable()) {
+            return;
+        }
+
+        $logFile = $this->resolveLogFile();
+
+        if ($logFile === null) {
             $this->logFile = null;
 
             return;
         }
 
-        File::put($this->logFile, '');
+        if (! is_writable($logFile)) {
+            $this->notifyFailure('unwritable');
+
+            return;
+        }
+
+        File::put($logFile, '');
 
         $this->refresh();
     }
@@ -161,41 +188,104 @@ class ViewLog extends Page
     }
 
     /**
-     * Only files that the page itself lists may be read or cleared. The path comes from the browser, so it can be anything.
+     * The selected file comes from the browser, so it is only trusted when
+     * it is one of the files this page lists.
      */
-    protected function isListedFile(string $logFile): bool
+    protected function resolveLogFile(): ?string
     {
-        return $this->getFileNames($this->getFinder())->has($logFile);
+        if (blank($this->logFile)) {
+            return null;
+        }
+
+        $logFile = realpath($this->logFile);
+
+        if (($logFile === false) || (! $this->fileResidesInLogDirs($logFile))) {
+            return null;
+        }
+
+        return $logFile;
+    }
+
+    protected function fileResidesInLogDirs(string $logFile): bool
+    {
+        $logFile = realpath($logFile);
+
+        if ($logFile === false) {
+            return false;
+        }
+
+        foreach ($this->getFinder() as $file) {
+            if ($file->getRealPath() === $logFile) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function notifyFailure(string $reason): void
+    {
+        Notification::make()
+            ->danger()
+            ->title(__("log::filament-laravel-log.notifications.{$reason}"))
+            ->send();
     }
 
     protected function getFinder(): Finder
     {
-        return Finder::create()
+        $finder = Finder::create()
             ->ignoreDotFiles(true)
             ->ignoreUnreadableDirs()
             ->files()
-            ->in(FilamentLaravelLogPlugin::get()->getLogDirs())
             ->notName(FilamentLaravelLogPlugin::get()->getExcludedFilesPatterns())
-            ->sortByName();
+            ->sortByModifiedTime()
+            ->reverseSorting();
+
+        $logDirs = array_filter(FilamentLaravelLogPlugin::get()->getLogDirs(), is_dir(...));
+
+        // A finder with no directory to look in throws when it is read.
+        return $logDirs ? $finder->in($logDirs) : $finder->append([]);
     }
 
     protected function getFileNames($files): Collection
     {
         return collect($files)->mapWithKeys(function (SplFileInfo $file) {
-            $absolutePath = $file->getRealPath();
-
-            // Prepare relative path to storage folder
-            $storagePos = strpos($absolutePath, 'storage');
-            if ($storagePos !== false) {
-                $relativePath = substr($absolutePath, $storagePos + 8);
-            } else {
-                $relativePath = $file->getFilename();
-            }
-
-            // Key = Absolute path (for file reading logic)
-            // Value = Clean path starting after storage/ (e.g., "logs/laravel-2026-06-21.log")
-            return [$absolutePath => $relativePath];
+            return [$file->getRealPath() => $this->getFileLabel($file->getRealPath())];
         });
+    }
+
+    /**
+     * The path of a file as the picker shows it: from its log directory
+     * down, with the name of that directory in front when there are several.
+     */
+    protected function getFileLabel(string $path): string
+    {
+        $logDirs = collect(FilamentLaravelLogPlugin::get()->getLogDirs())
+            ->map(fn (string $logDir): string | false => realpath($logDir))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $logDir = $logDirs
+            ->sortByDesc(fn (string $logDir): int => strlen($logDir))
+            ->first(fn (string $logDir): bool => str_starts_with($path, $logDir . DIRECTORY_SEPARATOR));
+
+        if ($logDir === null) {
+            return $path;
+        }
+
+        $label = substr($path, strlen($logDir) + 1);
+
+        if ($logDirs->count() === 1) {
+            return $label;
+        }
+
+        $name = basename($logDir);
+
+        // Two directories with the same name could not be told apart.
+        return $logDirs->filter(fn (string $logDir): bool => basename($logDir) === $name)->count() > 1
+            ? $path
+            : $name . DIRECTORY_SEPARATOR . $label;
     }
 
     public static function getNavigationGroup(): string | UnitEnum | null
@@ -245,7 +335,7 @@ class ViewLog extends Page
 
     public static function getSlug(?Panel $panel = null): string
     {
-        return static::$slug ?? FilamentLaravelLogPlugin::get()->getSlug();
+        return static::$slug ?? FilamentLaravelLogPlugin::get($panel)->getSlug();
     }
 
     public function getTitle(): string
