@@ -91,6 +91,16 @@ FilamentLaravelLogPlugin::make()
   ])
 ```
 
+### Linking to a log file
+
+Add the path of the file, relative to its log directory, to the address of the page. The file is then selected and opened at its end.
+
+```php
+use Saade\FilamentLaravelLog\Pages\ViewLog;
+
+ViewLog::getUrl(['file' => 'jobs/import-2026-06-21.log']);
+```
+
 ### Authorization
 If you would like to prevent certain users from accessing the logs page, you should add a `authorize` callback in the FilamentLaravelLogPlugin chain.
 
