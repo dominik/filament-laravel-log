@@ -1,4 +1,4 @@
-<x-filament::page>
+<x-filament-panels::page>
     <div
         x-load
         x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('filament-laravel-log-alpine', 'saade/filament-laravel-log') }}"
@@ -13,13 +13,16 @@
             <div class="w-full">
                 {{ $this->form }}
             </div>
-            <div class="flex items-center space-x-2 shrink-0">
-                {{ $this->jumpToStartAction }}
-                {{ $this->refreshAction }}
-                {{ $this->searchAction }}
-                {{ $this->jumpToEndAction }}
-                {{ $this->clearAction }}
-            </div>
+            <x-filament::actions
+                :actions="[
+                    $this->jumpToStartAction,
+                    $this->refreshAction,
+                    $this->searchAction,
+                    $this->jumpToEndAction,
+                    $this->clearAction,
+                ]"
+                class="shrink-0"
+            />
         </div>
 
         <div
@@ -28,4 +31,4 @@
             wire:ignore
         ></div>
     </div>
-</x-filament::page>
+</x-filament-panels::page>

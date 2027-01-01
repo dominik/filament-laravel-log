@@ -2,13 +2,10 @@
 
 return [
     'navigation' => [
-        'group' => 'System',
         'label' => 'Logs',
     ],
 
     'page' => [
-        'title' => 'Logs',
-
         'form' => [
             'placeholder' => 'Logfile auswählen oder suchen...',
         ],
@@ -34,8 +31,8 @@ return [
             'label' => 'Leeren',
 
             'modal' => [
-                'heading' => 'Alle Logs leeren?',
-                'description' => 'Sind Sie sicher, dass Sie alle Logs leeren möchten?',
+                'heading' => 'Diese Logdatei leeren?',
+                'description' => 'Der ganze Inhalt der ausgewählten Datei wird gelöscht. Dies kann nicht rückgängig gemacht werden.',
 
                 'actions' => [
                     'confirm' => 'Leeren',
@@ -58,5 +55,10 @@ return [
         'search' => [
             'label' => 'Suchen',
         ],
+    ],
+
+    'notifications' => [
+        'unreadable' => 'Die Datei konnte nicht gelesen werden.',
+        'unwritable' => 'Die Datei konnte nicht geleert werden.',
     ],
 ];
