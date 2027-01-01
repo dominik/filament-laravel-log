@@ -113,6 +113,24 @@ class ViewLog extends Page
             ]);
     }
 
+    /**
+     * Texts of the search field in the editor.
+     *
+     * @return array<string, string> Original text of the editor => translation
+     */
+    public function getSearchMessages(): array
+    {
+        return [
+            'Search for' => __('log::filament-laravel-log.page.search.placeholder'),
+            'All' => __('log::filament-laravel-log.page.search.all'),
+            '$0 of $1' => __('log::filament-laravel-log.page.search.counter'),
+            'RegExp Search' => __('log::filament-laravel-log.page.search.regex'),
+            'CaseSensitive Search' => __('log::filament-laravel-log.page.search.case_sensitive'),
+            'Whole Word Search' => __('log::filament-laravel-log.page.search.whole_word'),
+            'Search In Selection' => __('log::filament-laravel-log.page.search.in_selection'),
+        ];
+    }
+
     public function read(): string
     {
         if (! $this->logFile || ! $this->isListedFile($this->logFile)) {

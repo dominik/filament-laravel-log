@@ -147,3 +147,109 @@ html.dark .ace-filament .ace_indent-guide {
     background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAACZgbYnAAAAEklEQVQImWNgYGBgYHCLSvkPAAP3AgSDTRd4AAAAAElFTkSuQmCC)
         right repeat-y;
 }
+
+/* Search field of the editor */
+.ace-filament .ace_search {
+    top: 0.5rem;
+    right: 1rem;
+    padding: 0.5rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 0.5rem;
+    background-color: #fff;
+    color: var(--gray-600);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    font-family: inherit;
+    font-size: 0.8125rem;
+}
+
+.ace-filament .ace_search_form {
+    display: flex;
+    margin: 0 1.75rem 0.375rem 0;
+    border-radius: 0.375rem;
+}
+
+.ace-filament .ace_search_form.ace_nomatch {
+    outline: 1px solid var(--danger-500);
+}
+
+.ace-filament .ace_search_field {
+    border-color: var(--gray-300);
+    border-radius: 0.375rem 0 0 0.375rem;
+    background-color: transparent;
+    color: var(--gray-950);
+}
+
+.ace-filament .ace_search_field:focus {
+    box-shadow: none;
+    border-color: var(--primary-500);
+}
+
+.ace-filament .ace_searchbtn {
+    border-color: var(--gray-300);
+    background-color: transparent;
+    color: inherit;
+}
+
+.ace-filament .ace_searchbtn:last-child {
+    border-color: var(--gray-300);
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.ace-filament .ace_searchbtn:hover,
+.ace-filament .ace_button:hover {
+    background-color: var(--gray-100);
+}
+
+.ace-filament .ace_searchbtn_close {
+    top: 0.9rem;
+    right: 0.625rem;
+}
+
+.ace-filament .ace_search_counter {
+    padding: 0 0.25rem;
+    font-family: inherit;
+}
+
+.ace-filament .ace_button {
+    padding: 0.0625rem 0.3125rem;
+    border-color: var(--gray-300);
+    border-radius: 0.25rem;
+    color: inherit;
+}
+
+.ace-filament .ace_button.checked {
+    border-color: var(--primary-500);
+    color: var(--primary-600);
+}
+
+html.dark .ace-filament .ace_search {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: var(--gray-800);
+    color: var(--gray-300);
+}
+
+html.dark .ace-filament .ace_search_field {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+html.dark .ace-filament .ace_searchbtn,
+html.dark .ace-filament .ace_searchbtn:last-child,
+html.dark .ace-filament .ace_button {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+html.dark .ace-filament .ace_searchbtn:hover,
+html.dark .ace-filament .ace_button:hover {
+    background-color: var(--gray-700);
+}
+
+html.dark .ace-filament .ace_button.checked {
+    border-color: var(--primary-500);
+    color: var(--primary-400);
+}
+
+/* All matches of the search */
+html.dark .ace-filament .ace_marker-layer .ace_selected-word {
+    background-color: rgba(250, 200, 80, 0.3);
+}
