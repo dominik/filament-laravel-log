@@ -4,6 +4,7 @@ namespace Saade\FilamentLaravelLog\Pages;
 
 use BackedEnum;
 use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Grid;
@@ -17,6 +18,9 @@ use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use UnitEnum;
 
+/**
+ * @property-read Schema $form
+ */
 class ViewLog extends Page
 {
     use HasActions;
@@ -24,6 +28,7 @@ class ViewLog extends Page
     protected string $view = 'filament-laravel-log::view-log';
 
     public ?string $logDate = null;
+
     public ?string $logFile = null;
 
     public function mount(): void
@@ -31,7 +36,35 @@ class ViewLog extends Page
         $this->form->fill([
             'logDate' => now()->toDateString(),
         ]);
+
+        $file = request()->query('file');
+
+        if (is_string($file) && filled($file)) {
+            $this->openLinkedFile($file);
+        }
     }
+
+    /**
+     * Open a log file by its path relative to a log directory, e.g. from the address `?file=jobs/import.log`.
+     */
+    protected function openLinkedFile(string $file): void
+    {
+        // The date filter would hide files of other days
+        $this->logDate = null;
+        $this->logFile = collect(FilamentLaravelLogPlugin::get()->getLogDirs())
+            ->map(fn (string $logDir): string | false => realpath($logDir . DIRECTORY_SEPARATOR . str_replace("\0", '', $file)))
+            ->first(fn (string | false $path): bool => $path !== false && $this->isListedFile($path));
+
+        if (! $this->logFile) {
+            Notification::make()
+                ->title(__('log::filament-laravel-log.page.file_not_found.title'))
+                ->body(e(__('log::filament-laravel-log.page.file_not_found.body', ['file' => $file])))
+                ->warning()
+                ->persistent()
+                ->send();
+        }
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema
@@ -42,17 +75,18 @@ class ViewLog extends Page
                             ->hiddenLabel()
                             ->placeholder('Select a date')
                             ->live()
-                            ->afterStateUpdated(fn() => $this->refresh())
+                            ->afterStateUpdated(fn () => $this->refresh())
                             ->columnSpan(1),
                         Forms\Components\Select::make('logFile')
                             ->hiddenLabel()
-                            ->placeholder(fn(): string => __('log::filament-laravel-log.page.form.placeholder'))
+                            ->placeholder(fn (): string => __('log::filament-laravel-log.page.form.placeholder'))
                             ->live()
                             ->options(function () {
                                 $finder = $this->getFinder();
                                 if ($this->logDate) {
-                                    $finder->name("/.*" . preg_quote($this->logDate, '/') . ".*/i");
+                                    $finder->name('/.*' . preg_quote($this->logDate, '/') . '.*/i');
                                 }
+
                                 return $this->getFileNames($finder)->take(config('filament-laravel-log.limit'));
                             })
                             ->searchable()
@@ -70,7 +104,9 @@ class ViewLog extends Page
 
                                 return $this->getFileNames($finder);
                             })
-                            ->afterStateUpdated(fn() => $this->refresh())
+                            // The selected file can be missing in the options, because these are filtered and limited
+                            ->getOptionLabelUsing(fn (?string $value): ?string => $this->getFileNames($this->getFinder())->get($value))
+                            ->afterStateUpdated(fn () => $this->refresh())
                             ->columnSpan(3),
 
                     ]),
@@ -79,7 +115,7 @@ class ViewLog extends Page
 
     public function read(): string
     {
-        if (! $this->logFile || ! $this->fileResidesInLogDirs($this->logFile)) {
+        if (! $this->logFile || ! $this->isListedFile($this->logFile)) {
             $this->logFile = null;
 
             return '';
@@ -90,7 +126,7 @@ class ViewLog extends Page
 
     public function clear(): void
     {
-        if (! $this->logFile || ! $this->fileResidesInLogDirs($this->logFile)) {
+        if (! $this->logFile || ! $this->isListedFile($this->logFile)) {
             $this->logFile = null;
 
             return;
@@ -106,10 +142,12 @@ class ViewLog extends Page
         $this->dispatch('logContentUpdated', content: $this->read());
     }
 
-    protected function fileResidesInLogDirs(string $logFile): bool
+    /**
+     * Only files that the page itself lists may be read or cleared. The path comes from the browser, so it can be anything.
+     */
+    protected function isListedFile(string $logFile): bool
     {
-        return collect(FilamentLaravelLogPlugin::get()->getLogDirs())
-            ->contains(fn (string $logDir) => str_contains($logFile, $logDir));
+        return $this->getFileNames($this->getFinder())->has($logFile);
     }
 
     protected function getFinder(): Finder

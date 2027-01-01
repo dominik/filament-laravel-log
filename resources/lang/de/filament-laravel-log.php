@@ -12,6 +12,11 @@ return [
         'form' => [
             'placeholder' => 'Logfile auswählen oder suchen...',
         ],
+
+        'file_not_found' => [
+            'title' => 'Logdatei nicht gefunden',
+            'body' => 'Die Datei ":file" existiert nicht. Vielleicht wurde sie bereits gelöscht, da alte Logdateien meist nach einigen Tagen entfernt werden.',
+        ],
     ],
 
     'actions' => [

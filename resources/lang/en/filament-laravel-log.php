@@ -12,6 +12,11 @@ return [
         'form' => [
             'placeholder' => 'Select or search a log file...',
         ],
+
+        'file_not_found' => [
+            'title' => 'Log file not found',
+            'body' => 'The file ":file" does not exist. It may have been deleted already, because old log files are usually removed after some days.',
+        ],
     ],
 
     'actions' => [

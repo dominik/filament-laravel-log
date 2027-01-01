@@ -9,6 +9,9 @@ export default ({
     /** @type {ace.Ace.Editor} */
     editor: null,
 
+    /** A linked file opens at its end, where the newest entries are */
+    jumpToEndAfterLoad: false,
+
     init() {
         this.editor = ace.edit(this.$refs.editor, {
             mode: 'ace/mode/ini',
@@ -20,7 +23,18 @@ export default ({
 
         window.addEventListener('logContentUpdated', e => {
             this.editor.session.setValue(e.detail.content)
+
+            if (this.jumpToEndAfterLoad) {
+                this.jumpToEndAfterLoad = false
+                this.jumpToEnd()
+            }
         })
+
+        // The file is already selected when the page was opened with a link to it
+        if (this.$wire.logFile) {
+            this.jumpToEndAfterLoad = true
+            this.$wire.refresh()
+        }
     },
 
     jumpToEnd() {
